@@ -78,7 +78,9 @@
   .namecard h2 .dot{width:8px;height:8px;border-radius:50%;background:var(--violet-light);box-shadow:0 0 0 4px rgba(183,139,255,.2)}
   .namecard p.desc{font-size:12.5px;color:rgba(255,255,255,.6);margin:4px 0 14px}
   .fld{background:rgba(255,255,255,.95);border-radius:14px;padding:10px 16px;border:2px solid transparent;transition:.15s}
-  .fld+.fld{margin-top:10px}
+  .fld+.fld,.keep+.fld{margin-top:10px}
+  .keep{display:inline-flex;align-items:center;gap:7px;margin:9px 2px 0;font-size:12.5px;font-weight:600;color:rgba(255,255,255,.75);cursor:pointer}
+  .keep input{width:16px;height:16px;accent-color:var(--violet-2);cursor:pointer}
   .fld:focus-within{border-color:var(--violet-light);box-shadow:0 0 0 4px rgba(183,139,255,.22)}
   .fld label{display:block;font-size:11.5px;font-weight:700;color:var(--muted)}
   .fld label small{font-weight:500}
@@ -299,8 +301,9 @@
     </div>
     <div class="namecard">
       <h2><span class="dot"></span>이름을 넣으면 멘트에 자동으로 들어가요</h2>
-      <p class="desc">내 이름은 자동 저장 · 고객 이름을 비우면 '고객'으로 들어갑니다</p>
+      <p class="desc">고객 이름을 비우면 '고객'으로 들어갑니다</p>
       <div class="fld"><label for="oroji-agent">🙋 내 이름</label><input id="oroji-agent" type="text" placeholder="예) 홍길동" autocomplete="off"></div>
+      <label class="keep"><input id="oroji-keep" type="checkbox"> 이 기기에 내 이름 저장</label>
       <div class="fld"><label for="oroji-client">👤 고객 이름 <small>(선택)</small></label><input id="oroji-client" type="text" placeholder="예) 김영희" autocomplete="off"></div>
     </div>
   </section>
@@ -678,15 +681,22 @@
   var toastEl=$('#oroji-toast');
 
   // 기존 index.html 과 같은 저장 키 (같은 주소에서 데이터가 이어진다)
-  // 이름만 새 키를 쓴다: 배포 전 테스트 때 저장된 이름이 남아 보이지 않고 모두 빈칸에서 시작하도록
-  var K_AGENT='oroji_agent_name_v2', K_FAV='oroji_favs', K_OVR='oroji_overrides', K_CUS='oroji_customs';
+  // 이름은 '이 기기에 내 이름 저장'을 켠 사람만 저장한다. 기본은 저장하지 않고 항상 빈칸으로 시작
+  var K_AGENT='oroji_agent_name_keep', K_FAV='oroji_favs', K_OVR='oroji_overrides', K_CUS='oroji_customs';
   var FAV='⭐ 즐겨찾기', ALL='전체';
   var state={cat:ALL, q:''}, editingId=null, animNav=true;
 
   function ls(k,d){ try{ return JSON.parse(localStorage.getItem(k)||d); }catch(e){ return JSON.parse(d); } }
   function save(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
 
-  try{ agentEl.value = localStorage.getItem(K_AGENT)||''; }catch(e){}
+  var keepEl=$('#oroji-keep');
+  try{
+    // 자동 저장하던 때에 남은 이름을 한 번만 지운다
+    if(!localStorage.getItem('oroji_name_cleared')){ localStorage.removeItem('oroji_agent_name'); localStorage.removeItem('oroji_agent_name_v2'); localStorage.setItem('oroji_name_cleared','1'); }
+    agentEl.value = localStorage.getItem(K_AGENT)||''; keepEl.checked=!!agentEl.value;
+  }catch(e){}
+  function keepName(){ try{ var v=agentEl.value.trim(); if(keepEl.checked&&v) localStorage.setItem(K_AGENT,v); else localStorage.removeItem(K_AGENT); }catch(e){} }
+  keepEl.onchange=keepName;
   var favs=ls(K_FAV,'[]'), overrides=ls(K_OVR,'{}'), customs=ls(K_CUS,'[]');
   // 카테고리 이름을 바꾼 적이 있으면, 예전 이름으로 저장된 내 멘트를 새 이름으로 옮긴다
   var CAT_RENAME={"갱신 안내":"계약 관리","계약 축하":"가입 감사","소개 요청":"소개 요청·감사"};
@@ -1008,7 +1018,7 @@
   function toast(msg){ toastEl.textContent=msg||'완료'; toastEl.classList.add('show'); clearTimeout(tT); tT=setTimeout(function(){ toastEl.classList.remove('show'); },1800); }
 
   // ---------- 입력 ----------
-  agentEl.oninput=function(){ try{ localStorage.setItem(K_AGENT, agentEl.value.trim()); }catch(e){} render(); };
+  agentEl.oninput=function(){ keepName(); render(); };
   clientEl.oninput=function(){ render(); };
   searchEl.oninput=function(){ state.q=searchEl.value; editingId=null; animNav=true; render(); };
   document.addEventListener('keydown',function(e){
