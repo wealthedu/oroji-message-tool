@@ -220,7 +220,7 @@
   /* 토스트 */
   .toast{position:fixed;left:50%;bottom:32px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;
     font-size:14.5px;font-weight:700;padding:14px 24px;border-radius:999px;opacity:0;pointer-events:none;
-    transition:.28s cubic-bezier(.2,.8,.2,1);z-index:999;box-shadow:0 12px 32px rgba(26,26,46,.3);max-width:90%;text-align:center}
+    transition:.28s cubic-bezier(.2,.8,.2,1);z-index:999;box-shadow:0 12px 32px rgba(26,26,46,.3);width:max-content;max-width:90%;text-align:center}
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
   @keyframes cardin{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
@@ -894,7 +894,7 @@
     };
     card.querySelector('.btn-main').onclick=function(){ withBlanks(fill(t.text),'카톡으로 보내기',sendTextOnly); };
     Array.prototype.forEach.call(card.querySelectorAll('.fillin'),function(k){ k.onclick=function(){ card.querySelector('.btn-main').click(); }; });
-    card.querySelector('.cp').onclick=function(){ var b=this; withBlanks(fill(t.text),'복사하기',function(msg){ copyText(msg,function(){ b.classList.add('done'); b.textContent='복사됨 ✓'; toast('복사됐어요!'); setTimeout(function(){ b.classList.remove('done'); b.textContent='복사'; },1400); }); }); };
+    card.querySelector('.cp').onclick=function(){ var b=this; withBlanks(fill(t.text),'복사하기',function(msg){ copyText(msg,function(){ b.classList.add('done'); b.textContent='복사됨 ✓'; afterCopy(); setTimeout(function(){ b.classList.remove('done'); b.textContent='복사'; },1400); }); }); };
     card.querySelector('.ed').onclick=function(){ editingId=t.id; if(state.cat===ALL && !state.q.trim()) state.cat=t.cat; render(); };
     return card;
   }
@@ -1002,6 +1002,14 @@
   }
 
   // ---------- 복사 ----------
+  // 복사 후: 휴대폰은 카카오톡을 열어 주고, PC 는 붙여넣기만 안내한다.
+  // kakaotalk:// 은 공식 문서에 없는 주소라, 안 열려도 복사와 안내는 그대로 남게 한다.
+  function afterCopy(){
+    var ua=navigator.userAgent||'';
+    if(!/Android|iPhone|iPad|iPod/i.test(ua) || /KAKAOTALK/i.test(ua)){ toast('복사했어요. 카톡 대화창에 붙여넣어 보내세요',2600); return; }
+    toast('복사했어요. 카카오톡에서 대화방을 열고 붙여넣으세요',3500);
+    setTimeout(function(){ var a=document.createElement('a'); a.href='kakaotalk://main'; a.style.display='none'; document.body.appendChild(a); a.click(); a.remove(); },600);
+  }
   function copyText(str,cb){
     if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(str).then(cb,function(){legacy(str,cb);}); }
     else legacy(str,cb);
@@ -1015,7 +1023,7 @@
    }
 
   var tT;
-  function toast(msg){ toastEl.textContent=msg||'완료'; toastEl.classList.add('show'); clearTimeout(tT); tT=setTimeout(function(){ toastEl.classList.remove('show'); },1800); }
+  function toast(msg,ms){ toastEl.textContent=msg||'완료'; toastEl.classList.add('show'); clearTimeout(tT); tT=setTimeout(function(){ toastEl.classList.remove('show'); },ms||1800); }
 
   // ---------- 입력 ----------
   agentEl.oninput=function(){ keepName(); render(); };
