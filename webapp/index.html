@@ -143,13 +143,14 @@
   .home .grid::-webkit-scrollbar{display:none}
   .home .grid .card{flex:0 0 calc((100% - 32px) / 3);scroll-snap-align:start}
   @media (max-width:960px){ .home .grid .card{flex-basis:calc((100% - 16px) / 2)} }
-  .dots{display:flex;justify-content:center;gap:6px;margin-top:2px}
+  .dots{min-height:7px;display:flex;justify-content:center;gap:6px;margin-top:2px}
   .dot{width:7px;height:7px;padding:0;border:0;border-radius:999px;background:#d9d6e6;transition:width .25s,background .25s}
   .dot:hover{background:var(--violet-light)}
   .dot.on{width:22px;background:var(--violet)}
   .page-head{margin-bottom:16px;display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
   .page-head .back{border:1px solid var(--line);background:var(--card);color:var(--ink-2);font-size:13px;font-weight:700;
     padding:8px 14px;border-radius:999px;white-space:nowrap;transition:.15s;display:inline-flex;align-items:center;gap:4px}
+  @media (min-width:961px){ .page-head .back{display:none} } /* PC 는 왼쪽 목록의 '전체'로 돌아간다 */
   .page-head .back:hover{border-color:var(--violet-light);color:var(--violet)}
   .page-head .no{font-size:12.5px;font-weight:800;color:var(--violet)}
   .page-head h3{font-size:26px;font-weight:800;letter-spacing:-.8px}
@@ -201,8 +202,6 @@
   .card.edit textarea{width:100%;min-height:150px;border:1px solid #dccdfb;border-radius:14px;padding:12px;font-size:14.5px;line-height:1.65;
     color:var(--ink);outline:0;resize:vertical;background:#fff}
   .card.edit textarea:focus{border-color:var(--violet);box-shadow:0 0 0 4px rgba(116,7,255,.1)}
-  .vars{display:flex;gap:6px;margin:8px 0 2px}
-  .vars button{flex:1;background:var(--violet-soft);border:0;color:var(--violet);border-radius:10px;padding:7px;font-size:12px;font-weight:800}
   .erow{display:flex;gap:6px;margin-top:10px}
   .erow button{flex:1;border:0;border-radius:11px;padding:10px;font-size:13px;font-weight:800;transition:.15s}
   .erow .save{background:var(--grad);color:#fff}
@@ -740,7 +739,7 @@
   function catLabel(c){ return c===FAV?'즐겨찾기':c; }
 
   // ---------- 카테고리 (PC 사이드바 / 모바일 칩) ----------
-  function go(c){ state.cat=c; editingId=null; animNav=true; render(); scrollToList(); }
+  function go(c){ if(c===ALL){ state.q=''; searchEl.value=''; } state.cat=c; editingId=null; animNav=true; render(); scrollToList(); }
   function renderNav(){
     catsEl.innerHTML=''; chipsEl.innerHTML='';
     cats.forEach(function(c){
@@ -777,10 +776,13 @@
   function isMobile(){ return !!(mobileMQ && mobileMQ.matches); } // 모바일은 6장, PC는 전체를 화살표로 넘겨 본다
   function pad(n){ return (n<10?'0':'')+n; }
 
-  function render(){
+  // 다시 그리는 동안 화면이 위로 튀지 않도록, 페이지를 옮긴 경우가 아니면 보던 높이를 유지한다
+  function render(){ var y=window.pageYOffset, stay=!animNav; draw(); if(stay) window.scrollTo(0,y); }
+  function draw(){
+    keepSlides();
     renderNav();
     var q=state.q.trim();
-    if(state.cat===ALL && !q && !editingId){
+    if(state.cat===ALL && !q){
       countEl.innerHTML='전체 멘트 <b>'+catCount(ALL)+'</b>개';
       renderHome(); return;
     }
@@ -792,7 +794,7 @@
     gridEl.innerHTML='<div class="page-head"><div><div class="no">'+sub+'</div><h3>'+title+'</h3></div>'+
       '<button class="back">‹ 전체 목록</button></div><div class="grid"></div>';
     // 전체 목록: 검색어도 비우고 카테고리별 홈 화면으로 돌아간다
-    gridEl.querySelector('.back').onclick=function(){ state.q=''; searchEl.value=''; go(ALL); };
+    gridEl.querySelector('.back').onclick=function(){ go(ALL); };
     var grid=gridEl.querySelector('.grid');
     if(items.length===0){
       var e=document.createElement('div'); e.className='empty';
@@ -806,23 +808,28 @@
     if(editingId){ var ta=grid.querySelector('textarea'); if(ta){ ta.focus(); ta.setSelectionRange(ta.value.length,ta.value.length); } }
   }
 
+  // 카테고리별로 몇 번째까지 넘겨 봤는지 기억해서, 수정·저장하거나 홈으로 돌아와도 보던 자리를 유지한다
+  var slidePos={};
+  function keepSlides(){ Array.prototype.forEach.call(gridEl.querySelectorAll('.section[data-cat]'),function(sec){ slidePos[sec.getAttribute('data-cat')]=sec.querySelector('.grid').scrollLeft; }); }
   function renderHome(){
     gridEl.className='home';
     gridEl.innerHTML='';
     realCats.forEach(function(cat,i){
       var all=allItems().filter(function(t){ return t.cat===cat; });
       if(!all.length) return;
-      var sec=document.createElement('section'); sec.className='section';
+      var sec=document.createElement('section'); sec.className='section'; sec.setAttribute('data-cat',cat);
       sec.innerHTML='<div class="shead"><div><div class="no">'+pad(i+1)+'</div><h3>'+meta(cat).emo+' '+esc(cat)+'</h3></div>'+
         '<div class="ctrl"><button class="arr prev" aria-label="이전 멘트">'+ARR_L+'</button><button class="arr next" aria-label="다음 멘트">'+ARR_R+'</button>'+
         '<button class="more">더보기 ›</button></div></div><div class="grid"></div><div class="dots" aria-hidden="true"></div>';
       sec.querySelector('.more').onclick=function(){ go(cat); };
       var row=sec.querySelector('.grid');
-      (isMobile()?all.slice(0,6):all).forEach(function(t){ row.appendChild(viewCard(t)); });
+      (isMobile()?all.slice(0,6):all).forEach(function(t){ row.appendChild(editingId===t.id ? editCard(t) : viewCard(t)); });
       gridEl.appendChild(sec);
       bindSlider(row, sec.querySelector('.prev'), sec.querySelector('.next'), sec.querySelector('.dots'));
     });
-    staggerIn();
+    Array.prototype.forEach.call(gridEl.querySelectorAll('.section'),function(sec){ var x=slidePos[sec.getAttribute('data-cat')]; if(x) sec.querySelector('.grid').scrollTo({left:x,behavior:'instant'}); });
+    if(editingId){ var ta=gridEl.querySelector('.card.edit textarea'); if(ta) ta.focus({preventScroll:true}); }
+    else staggerIn();
   }
   var ARR_L='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>';
   var ARR_R='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>';
@@ -895,10 +902,13 @@
     card.querySelector('.btn-main').onclick=function(){ withBlanks(fill(t.text),'카톡으로 보내기',sendTextOnly); };
     Array.prototype.forEach.call(card.querySelectorAll('.fillin'),function(k){ k.onclick=function(){ card.querySelector('.btn-main').click(); }; });
     card.querySelector('.cp').onclick=function(){ var b=this; withBlanks(fill(t.text),'복사하기',function(msg){ copyText(msg,function(){ b.classList.add('done'); b.textContent='복사됨 ✓'; afterCopy(); setTimeout(function(){ b.classList.remove('done'); b.textContent='복사'; },1400); }); }); };
-    card.querySelector('.ed').onclick=function(){ editingId=t.id; if(state.cat===ALL && !state.q.trim()) state.cat=t.cat; render(); };
+    card.querySelector('.ed').onclick=function(){ editingId=t.id; render(); };
     return card;
   }
 
+  // 수정 창에서는 이름 자리를 {{고객}} 대신 알아보기 쉬운 [고객명]·[설계사명] 으로 보여 주고, 저장할 때 되돌린다
+  function toEdit(v){ return v.replace(/\{\{고객\}\}/g,'[고객명]').replace(/\{\{설계사\}\}/g,'[설계사명]'); }
+  function fromEdit(v){ return v.replace(/\[\s*고객명\s*\]/g,'{{고객}}').replace(/\[\s*설계사명\s*\]/g,'{{설계사}}'); }
   function editCard(t){
     var m=meta(t.cat);
     var card=document.createElement('div'); card.className='card edit';
@@ -908,29 +918,22 @@
       : '<span class="tag" style="background:'+m.tagbg+';color:'+m.tagfg+'">'+esc(t.tag||t.cat)+'</span>';
     card.innerHTML=
       '<div class="top">'+catSel+'<span class="mine">'+(t.isCustom?'내 멘트':'편집 중')+'</span></div>'+
-      '<textarea placeholder="보낼 멘트를 입력하세요">'+esc(t.text)+'</textarea>'+
-      '<div class="vars"><button data-v="{{고객}}">＋ 고객 이름</button><button data-v="{{설계사}}">＋ 내 이름</button></div>'+
+      '<textarea placeholder="보낼 멘트를 입력하세요">'+esc(toEdit(t.text))+'</textarea>'+
       '<div class="erow">'+
         '<button class="save">저장</button>'+
         '<button class="cancel">취소</button>'+
         (t.isCustom?'<button class="del">삭제</button>':(t.hasOvr?'<button class="reset">기본값</button>':''))+
       '</div>'+
-      '<p class="ehint">{{고객}} {{설계사}} 는 보낼 때 입력한 이름으로 자동 변환돼요.</p>';
+      '<p class="ehint">'+(t.isCustom?'이름이 들어갈 자리에 [고객명], [설계사명]이라고 적으면 위에 적은 이름으로 바뀌어요.':'[고객명]과 [설계사명]에는 위에 적은 이름이 자동으로 들어가요. 그대로 두고 나머지 문구만 고치세요.')+'</p>';
     var ta=card.querySelector('textarea'), sel=card.querySelector('select'), kw=card.querySelector('.kw');
-    Array.prototype.forEach.call(card.querySelectorAll('.vars button'),function(b){
-      b.onclick=function(){
-        var v=b.getAttribute('data-v'), s=ta.selectionStart, e=ta.selectionEnd;
-        ta.value=ta.value.slice(0,s)+v+ta.value.slice(e); ta.focus(); ta.setSelectionRange(s+v.length,s+v.length);
-      };
-    });
     card.querySelector('.save').onclick=function(){
-      var val=ta.value.trim(); if(!val){ toast('내용을 입력해 주세요'); return; }
-      if(t.isCustom){ var c=customs.filter(function(x){return x.id===t.id;})[0]; if(c){ c.text=val; if(kw) c.tag=kw.value.trim(); if(sel){ c.cat=sel.value; state.cat=sel.value; } } save(K_CUS,customs); }
+      var val=fromEdit(ta.value.trim()); if(!val){ toast('내용을 입력해 주세요'); return; }
+      if(t.isCustom){ var c=customs.filter(function(x){return x.id===t.id;})[0]; if(c){ c.text=val; if(kw) c.tag=kw.value.trim(); if(sel){ c.cat=sel.value; if(state.cat!==ALL && state.cat!==FAV) state.cat=sel.value; } } save(K_CUS,customs); }
       else{ var d=defaults.filter(function(x){return x.id===t.id;})[0]; if(d && val===d.def){ delete overrides[t.id]; } else { overrides[t.id]=val; } save(K_OVR,overrides); }
       editingId=null; toast('저장됐어요!'); render();
     };
     card.querySelector('.cancel').onclick=function(){
-      if(t.isCustom && !t.text.trim()){ customs=customs.filter(function(x){return x.id!==t.id;}); save(K_CUS,customs); }
+      if(t.isCustom && !t.text.trim()){ if(addFrom){ state.cat=addFrom; addFrom=null; } customs=customs.filter(function(x){return x.id!==t.id;}); save(K_CUS,customs); }
       editingId=null; render();
     };
     var rb=card.querySelector('.reset'); if(rb) rb.onclick=function(){ delete overrides[t.id]; save(K_OVR,overrides); editingId=null; toast('기본 멘트로 되돌렸어요'); render(); };
@@ -943,7 +946,9 @@
   }
 
   // ---------- 멘트 추가 ----------
+  var addFrom=null; // 추가를 취소하면 원래 보던 화면으로 돌아간다
   function addNew(){
+    addFrom=state.cat;
     var cat = (state.cat!==ALL && state.cat!==FAV) ? state.cat : realCats[0];
     var id='c'+Date.now()+Math.floor(Math.random()*1000);
     customs.push({id:id, cat:cat, text:''}); save(K_CUS,customs);
@@ -1002,14 +1007,8 @@
   }
 
   // ---------- 복사 ----------
-  // 복사 후: 휴대폰은 카카오톡을 열어 주고, PC 는 붙여넣기만 안내한다.
-  // kakaotalk:// 은 공식 문서에 없는 주소라, 안 열려도 복사와 안내는 그대로 남게 한다.
-  function afterCopy(){
-    var ua=navigator.userAgent||'';
-    if(!/Android|iPhone|iPad|iPod/i.test(ua) || /KAKAOTALK/i.test(ua)){ toast('복사했어요. 카톡 대화창에 붙여넣어 보내세요',2600); return; }
-    toast('복사했어요. 카카오톡에서 대화방을 열고 붙여넣으세요',3500);
-    setTimeout(function(){ var a=document.createElement('a'); a.href='kakaotalk://main'; a.style.display='none'; document.body.appendChild(a); a.click(); a.remove(); },600);
-  }
+  // 복사 후 안내. (카카오톡 앱 자동 실행은 갤럭시에서 열리지 않아 쓰지 않는다)
+  function afterCopy(){ toast('복사했어요. 카카오톡에서 대화방을 열고 붙여넣으세요',3000); }
   function copyText(str,cb){
     if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(str).then(cb,function(){legacy(str,cb);}); }
     else legacy(str,cb);
