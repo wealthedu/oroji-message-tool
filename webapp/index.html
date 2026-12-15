@@ -177,7 +177,11 @@
   .ask .pv{margin-top:14px;background:var(--bg);border-radius:14px;padding:13px 14px;font-size:14px;line-height:1.65;color:var(--ink-2);white-space:pre-wrap}
   .ask .pv b{color:var(--violet)} .ask .pv i{font-style:normal;color:#a3a1ac}
   .ask.guidebox .box{max-width:480px;padding:26px 24px 22px}
-  .guidebox ol{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:16px}
+  .guidebox .ghead{position:sticky;top:-26px;z-index:1;display:flex;align-items:center;justify-content:space-between;margin:-26px -24px 0;padding:18px 16px 8px 24px;background:#fff}
+  .guidebox .x{width:40px;height:40px;border:0;border-radius:12px;background:transparent;color:var(--ink-3);display:grid;place-items:center;flex:0 0 auto}
+  .guidebox .x:hover{background:var(--field);color:var(--ink)}
+  .guidebox .x svg{width:22px;height:22px}
+  .guidebox ol{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:16px}
   .guidebox li{display:grid;grid-template-columns:30px 1fr;gap:12px}
   .guidebox .num{width:30px;height:30px;border-radius:10px;background:var(--violet-soft);color:var(--violet);font-size:14px;font-weight:800;display:grid;place-items:center}
   .guidebox li b{display:block;font-size:15.5px;font-weight:800;letter-spacing:-.3px;line-height:1.4;padding-top:3px}
@@ -259,7 +263,7 @@
     .header .logo{height:18px}
     .header .title{font-size:13px;white-space:nowrap}
     .header .guide{height:36px;padding:0 11px;font-size:13px}
-    .guidebox ol{gap:12px;margin-top:14px}
+    .guidebox ol{gap:12px;margin-top:4px}
     .guidebox li p{font-size:13.5px;line-height:1.55;margin-top:1px}
     .guidebox .note{margin-top:14px;font-size:13px}
     .header .home span{display:none}
@@ -351,7 +355,7 @@
 <div class="ask" id="oroji-ask" role="dialog" aria-modal="true" aria-labelledby="oroji-ask-t"></div>
 <div class="ask guidebox" id="oroji-guide" role="dialog" aria-modal="true" aria-labelledby="oroji-guide-t">
   <div class="box">
-    <h3 id="oroji-guide-t">이렇게 사용하세요</h3>
+    <div class="ghead"><h3 id="oroji-guide-t">이렇게 사용하세요</h3><button class="x" type="button" id="oroji-guide-close" aria-label="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <ol>
       <li><span class="num">1</span><div><b>이름을 적어요</b><p>맨 위에 내 이름과 고객 이름을 적으면 모든 메시지에 자동으로 들어가요.</p></div></li>
       <li><span class="num">2</span><div><b>메시지를 골라요</b><p>상황에 맞는 카테고리에서 옆으로 넘겨 보거나, 검색창에 단어를 넣어 찾아요.</p></div></li>
@@ -1060,7 +1064,7 @@
     function key(e){ if(e.key==='Escape') close(); }
     function close(){ box.classList.remove('show'); document.removeEventListener('keydown',key); btn.focus(); }
     btn.onclick=function(){ box.classList.add('show'); box.querySelector('.box').scrollTop=0; ok.focus({preventScroll:true}); document.addEventListener('keydown',key); };
-    ok.onclick=close; box.onclick=function(e){ if(e.target===box) close(); };
+    ok.onclick=close; $('#oroji-guide-close').onclick=close; box.onclick=function(e){ if(e.target===box) close(); };
   })();
 
   // ---------- 입력 ----------
