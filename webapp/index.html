@@ -230,8 +230,8 @@
     padding:max(18px,env(safe-area-inset-top)) 18px max(16px,env(safe-area-inset-bottom))}
   .esheet.show{display:flex}
   .esheet h2{font-size:19px;font-weight:800;letter-spacing:-.4px;margin-bottom:12px}
-  .esheet .card.edit{flex:1;min-height:0;border:0;border-radius:0;box-shadow:none;padding:0;transform:none}
-  .esheet .card.edit textarea{flex:1;min-height:90px;resize:none;font-size:16px;line-height:1.75;padding:15px}
+  .esheet .card.edit{flex:0 1 auto;min-height:0;border:0;border-radius:0;box-shadow:none;padding:0;transform:none}
+  .esheet .card.edit textarea{flex:0 1 220px;height:220px;min-height:90px;resize:none;font-size:16px;line-height:1.75;padding:15px}
   .esheet .ehint{order:1;font-size:13px;margin-top:10px}
   .esheet .erow{order:2;gap:8px;margin-top:14px}
   .esheet .erow button{padding:15px;font-size:15.5px;border-radius:14px}
@@ -971,9 +971,10 @@
     if(!sheetEl.classList.contains('show')) return;
     sheetEl.classList.remove('show'); sheetEl.innerHTML=''; sheetEl.style.height=sheetEl.style.top=''; document.documentElement.style.overflow='';
     if(window.visualViewport){ visualViewport.removeEventListener('resize',fitSheet); visualViewport.removeEventListener('scroll',fitSheet); }
-    if(history.state && history.state.orojiEdit) history.back();
+    if(history.state && history.state.orojiEdit){ selfBack=true; history.back(); }
   }
-  window.addEventListener('popstate',function(){ var c=sheetEl.querySelector('.cancel'); if(sheetEl.classList.contains('show') && c) c.click(); });
+  var selfBack=false; // 창을 닫으며 스스로 되돌린 기록은 '뒤로 가기'로 보지 않는다
+  window.addEventListener('popstate',function(){ if(selfBack){ selfBack=false; return; } var c=sheetEl.querySelector('.cancel'); if(sheetEl.classList.contains('show') && c) c.click(); });
 
   function editCard(t){
     var m=meta(t.cat);
