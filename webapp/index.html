@@ -225,6 +225,19 @@
   .erow .del{background:#ffe9ef;color:#d6335c}
   .ehint{font-size:11.5px;color:var(--muted);margin-top:8px;line-height:1.5}
 
+  /* 휴대폰: 수정 창을 화면 전체로 (메인 화면은 뒤에 그대로 둔다) */
+  .esheet{position:fixed;left:0;right:0;top:0;height:100vh;height:100dvh;background:#fff;z-index:150;display:none;flex-direction:column;
+    padding:max(18px,env(safe-area-inset-top)) 18px max(16px,env(safe-area-inset-bottom))}
+  .esheet.show{display:flex}
+  .esheet h2{font-size:19px;font-weight:800;letter-spacing:-.4px;margin-bottom:12px}
+  .esheet .card.edit{flex:1;min-height:0;border:0;border-radius:0;box-shadow:none;padding:0;transform:none}
+  .esheet .card.edit textarea{flex:1;min-height:90px;resize:none;font-size:16px;line-height:1.75;padding:15px}
+  .esheet .ehint{order:1;font-size:13px;margin-top:10px}
+  .esheet .erow{order:2;gap:8px;margin-top:14px}
+  .esheet .erow button{padding:15px;font-size:15.5px;border-radius:14px}
+  .esheet .card.edit select,.esheet .card.edit .kw{font-size:16px;padding:8px 12px}
+  .esheet .card.edit .kw{width:130px}
+
   .empty{grid-column:1/-1;text-align:center;color:var(--muted);font-size:15px;padding:70px 20px;line-height:1.7;
     background:var(--card);border:1px dashed #dcdbe6;border-radius:24px}
   .empty .emoji{font-size:38px;display:block;margin-bottom:10px}
@@ -353,6 +366,7 @@
 
 <p class="foot">© 오로지교육 · 설계사 고객 관리용 메시지 도구</p>
 <div class="ask" id="oroji-ask" role="dialog" aria-modal="true" aria-labelledby="oroji-ask-t"></div>
+<div class="esheet" id="oroji-esheet" role="dialog" aria-modal="true" aria-labelledby="oroji-esheet-t"></div>
 <div class="ask guidebox" id="oroji-guide" role="dialog" aria-modal="true" aria-labelledby="oroji-guide-t">
   <div class="box">
     <div class="ghead"><h3 id="oroji-guide-t">이렇게 사용하세요</h3><button class="x" type="button" id="oroji-guide-close" aria-label="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
@@ -811,7 +825,7 @@
   function pad(n){ return (n<10?'0':'')+n; }
 
   // 다시 그리는 동안 화면이 위로 튀지 않도록, 페이지를 옮긴 경우가 아니면 보던 높이를 유지한다
-  function render(){ var y=window.pageYOffset, stay=!animNav; draw(); if(stay) window.scrollTo(0,y); }
+  function render(){ var y=window.pageYOffset, stay=!animNav; closeSheet(); draw(); if(stay) window.scrollTo(0,y); }
   function draw(){
     keepSlides();
     renderNav();
@@ -936,13 +950,31 @@
     card.querySelector('.btn-main').onclick=function(){ withBlanks(fill(t.text),'카톡으로 보내기',sendTextOnly); };
     Array.prototype.forEach.call(card.querySelectorAll('.fillin'),function(k){ k.onclick=function(){ card.querySelector('.btn-main').click(); }; });
     card.querySelector('.cp').onclick=function(){ var b=this; withBlanks(fill(t.text),'복사하기',function(msg){ copyText(msg,function(){ b.classList.add('done'); b.textContent='복사됨 ✓'; afterCopy(); setTimeout(function(){ b.classList.remove('done'); b.textContent='복사'; },1400); }); }); };
-    card.querySelector('.ed').onclick=function(){ editingId=t.id; render(); };
+    card.querySelector('.ed').onclick=function(){ addFrom=null; if(isMobile()){ openSheet(t); return; } editingId=t.id; render(); };
     return card;
   }
 
   // 수정 창에서는 이름 자리를 {{고객}} 대신 알아보기 쉬운 [고객명]·[설계사명] 으로 보여 주고, 저장할 때 되돌린다
   function toEdit(v){ return v.replace(/\{\{고객\}\}/g,'[고객명]').replace(/\{\{설계사\}\}/g,'[설계사명]'); }
   function fromEdit(v){ return v.replace(/\[\s*고객명\s*\]/g,'{{고객}}').replace(/\[\s*설계사명\s*\]/g,'{{설계사}}'); }
+  // ---------- 휴대폰 수정 창 (전체 화면) ----------
+  var sheetEl=$('#oroji-esheet');
+  function fitSheet(){ var v=window.visualViewport; if(v){ sheetEl.style.height=v.height+'px'; sheetEl.style.top=v.offsetTop+'px'; } } // 자판이 올라와도 저장 버튼이 보이게
+  function openSheet(t,isNew){
+    sheetEl.innerHTML='<h2 id="oroji-esheet-t">'+(isNew?'내 멘트 추가':'메시지 수정')+'</h2>'; sheetEl.appendChild(editCard(t));
+    sheetEl.classList.add('show'); document.documentElement.style.overflow='hidden'; fitSheet();
+    if(window.visualViewport){ visualViewport.addEventListener('resize',fitSheet); visualViewport.addEventListener('scroll',fitSheet); }
+    try{ history.pushState({orojiEdit:1},''); }catch(e){}   // 휴대폰 뒤로 가기 = 취소
+    if(isNew) sheetEl.querySelector('textarea').focus();
+  }
+  function closeSheet(){
+    if(!sheetEl.classList.contains('show')) return;
+    sheetEl.classList.remove('show'); sheetEl.innerHTML=''; sheetEl.style.height=sheetEl.style.top=''; document.documentElement.style.overflow='';
+    if(window.visualViewport){ visualViewport.removeEventListener('resize',fitSheet); visualViewport.removeEventListener('scroll',fitSheet); }
+    if(history.state && history.state.orojiEdit) history.back();
+  }
+  window.addEventListener('popstate',function(){ var c=sheetEl.querySelector('.cancel'); if(sheetEl.classList.contains('show') && c) c.click(); });
+
   function editCard(t){
     var m=meta(t.cat);
     var card=document.createElement('div'); card.className='card edit';
@@ -962,9 +994,9 @@
     var ta=card.querySelector('textarea'), sel=card.querySelector('select'), kw=card.querySelector('.kw');
     card.querySelector('.save').onclick=function(){
       var val=fromEdit(ta.value.trim()); if(!val){ toast('내용을 입력해 주세요'); return; }
-      if(t.isCustom){ var c=customs.filter(function(x){return x.id===t.id;})[0]; if(c){ c.text=val; if(kw) c.tag=kw.value.trim(); if(sel){ c.cat=sel.value; if(state.cat!==ALL && state.cat!==FAV) state.cat=sel.value; } } save(K_CUS,customs); }
+      if(t.isCustom){ var c=customs.filter(function(x){return x.id===t.id;})[0]; if(c){ c.text=val; if(kw) c.tag=kw.value.trim(); if(sel){ c.cat=sel.value; if(addFrom || (state.cat!==ALL && state.cat!==FAV)) state.cat=sel.value; } } save(K_CUS,customs); }
       else{ var d=defaults.filter(function(x){return x.id===t.id;})[0]; if(d && val===d.def){ delete overrides[t.id]; } else { overrides[t.id]=val; } save(K_OVR,overrides); }
-      editingId=null; toast('저장됐어요!'); render();
+      editingId=null; addFrom=null; toast('저장됐어요!'); render();
     };
     card.querySelector('.cancel').onclick=function(){
       if(t.isCustom && !t.text.trim()){ if(addFrom){ state.cat=addFrom; addFrom=null; } customs=customs.filter(function(x){return x.id!==t.id;}); save(K_CUS,customs); }
@@ -986,6 +1018,7 @@
     var cat = (state.cat!==ALL && state.cat!==FAV) ? state.cat : realCats[0];
     var id='c'+Date.now()+Math.floor(Math.random()*1000);
     customs.push({id:id, cat:cat, text:''}); save(K_CUS,customs);
+    if(isMobile()){ openSheet({id:id, cat:cat, tag:'', text:'', isCustom:true},true); return; }
     state.cat=cat; state.q=''; searchEl.value=''; editingId=id; render();
     setTimeout(function(){ var ed=gridEl.querySelector('.card.edit'); if(ed) try{ ed.scrollIntoView({behavior:'smooth',block:'center'}); }catch(e){} },30);
   }
