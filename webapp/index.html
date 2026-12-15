@@ -49,6 +49,8 @@
   .header .spacer{flex:1}
   .header .home{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 18px;border-radius:999px;background:var(--grad);
     color:#fff;font-size:14px;font-weight:700;text-decoration:none;box-shadow:0 6px 16px rgba(116,7,255,.3)}
+  .header .guide{height:38px;padding:0 16px;border-radius:999px;border:1.5px solid var(--violet);background:#fff;color:var(--violet);font-size:14px;font-weight:700;white-space:nowrap;transition:.15s}
+  .header .guide:hover{background:var(--violet-soft)}
   .header .home svg{width:15px;height:15px}
 
   /* ---------- 히어로 (메인 사이트 다크 톤) ---------- */
@@ -174,6 +176,15 @@
   .ask input::placeholder{color:#b4b4bc;font-weight:400}
   .ask .pv{margin-top:14px;background:var(--bg);border-radius:14px;padding:13px 14px;font-size:14px;line-height:1.65;color:var(--ink-2);white-space:pre-wrap}
   .ask .pv b{color:var(--violet)} .ask .pv i{font-style:normal;color:#a3a1ac}
+  .ask.guidebox .box{max-width:480px;padding:26px 24px 22px}
+  .guidebox ol{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:16px}
+  .guidebox li{display:grid;grid-template-columns:30px 1fr;gap:12px}
+  .guidebox .num{width:30px;height:30px;border-radius:10px;background:var(--violet-soft);color:var(--violet);font-size:14px;font-weight:800;display:grid;place-items:center}
+  .guidebox li b{display:block;font-size:15.5px;font-weight:800;letter-spacing:-.3px;line-height:1.4;padding-top:3px}
+  .guidebox li p{font-size:14px;line-height:1.6;color:var(--ink-3);margin-top:3px}
+  .guidebox .note{margin-top:18px;background:var(--bg);border-radius:14px;padding:13px 15px;font-size:13.5px;line-height:1.65;color:var(--ink-3)}
+  .guidebox .row{position:sticky;bottom:-22px;margin:8px -24px -22px;padding:10px 24px 22px;background:#fff}
+  .guidebox .gray{color:#8e8ba3;border-bottom:1px dashed #cfcdd8}
   .ask .row{display:flex;gap:8px;margin-top:16px}
   .ask .row button{flex:1;border:0;border-radius:13px;padding:13px;font-size:14.5px;font-weight:800}
   .ask .no{background:var(--field);color:var(--ink-3)} .ask .ok{background:var(--grad);color:#fff}
@@ -244,9 +255,13 @@
   @media (max-width:640px){
     .container{padding:0 14px}
     .header{top:8px;margin-top:8px}
-    .header .bar{height:54px;padding:0 8px 0 16px;border-radius:18px}
-    .header .logo{height:19px}
-    .header .title{font-size:13.5px}
+    .header .bar{height:54px;padding:0 8px 0 14px;border-radius:18px;gap:8px}
+    .header .logo{height:18px}
+    .header .title{font-size:13px;white-space:nowrap}
+    .header .guide{height:36px;padding:0 11px;font-size:13px}
+    .guidebox ol{gap:12px;margin-top:14px}
+    .guidebox li p{font-size:13.5px;line-height:1.55;margin-top:1px}
+    .guidebox .note{margin-top:14px;font-size:13px}
     .header .home span{display:none}
     .header .home{width:38px;padding:0;justify-content:center}
     .hero{border-radius:26px;padding:28px 20px 20px;margin-top:12px}
@@ -280,6 +295,7 @@
       <span class="sep"></span>
       <span class="title">고객 관리 메시지</span>
       <span class="spacer"></span>
+      <button class="guide" id="oroji-guide-btn" type="button">사용법</button>
       <a class="home" href="https://orojiedu.com/" target="_blank" rel="noopener">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>
         <span>오로지교육 홈</span>
@@ -333,6 +349,20 @@
 
 <p class="foot">© 오로지교육 · 설계사 고객 관리용 메시지 도구</p>
 <div class="ask" id="oroji-ask" role="dialog" aria-modal="true" aria-labelledby="oroji-ask-t"></div>
+<div class="ask guidebox" id="oroji-guide" role="dialog" aria-modal="true" aria-labelledby="oroji-guide-t">
+  <div class="box">
+    <h3 id="oroji-guide-t">이렇게 사용하세요</h3>
+    <ol>
+      <li><span class="num">1</span><div><b>이름을 적어요</b><p>맨 위에 내 이름과 고객 이름을 적으면 모든 메시지에 자동으로 들어가요.</p></div></li>
+      <li><span class="num">2</span><div><b>메시지를 골라요</b><p>상황에 맞는 카테고리에서 옆으로 넘겨 보거나, 검색창에 단어를 넣어 찾아요.</p></div></li>
+      <li><span class="num">3</span><div><b>보내요</b><p>[카톡으로 보내기]를 누르고 보낼 친구를 골라요. [복사]를 눌렀다면 카톡 대화방에 붙여넣어요.</p></div></li>
+      <li><span class="num">4</span><div><b>문구를 바꾸고 싶다면</b><p>[수정]을 눌러 고치고 저장해요. [고객명]과 [설계사명]은 그대로 두세요.</p></div></li>
+      <li><span class="num">5</span><div><b>자주 쓰는 메시지는 모아 두세요</b><p>메시지 오른쪽 위의 ☆를 누르면 즐겨찾기에 모여요.</p></div></li>
+    </ol>
+    <p class="note"><span class="gray">[입력: 날짜와 시간]</span>이 있는 메시지는 보내거나 복사할 때 날짜와 시간을 적는 창이 떠요. 즐겨찾기와 고친 문구는 지금 쓰는 기기에만 저장돼요.</p>
+    <div class="row"><button class="ok" type="button" id="oroji-guide-x">확인했어요</button></div>
+  </div>
+</div>
 <div class="toast" id="oroji-toast"></div>
 
 <script>
@@ -1023,6 +1053,15 @@
 
   var tT;
   function toast(msg,ms){ toastEl.textContent=msg||'완료'; toastEl.classList.add('show'); clearTimeout(tT); tT=setTimeout(function(){ toastEl.classList.remove('show'); },ms||1800); }
+
+  // ---------- 사용법 ----------
+  (function(){
+    var box=$('#oroji-guide'), btn=$('#oroji-guide-btn'), ok=$('#oroji-guide-x');
+    function key(e){ if(e.key==='Escape') close(); }
+    function close(){ box.classList.remove('show'); document.removeEventListener('keydown',key); btn.focus(); }
+    btn.onclick=function(){ box.classList.add('show'); box.querySelector('.box').scrollTop=0; ok.focus({preventScroll:true}); document.addEventListener('keydown',key); };
+    ok.onclick=close; box.onclick=function(e){ if(e.target===box) close(); };
+  })();
 
   // ---------- 입력 ----------
   agentEl.oninput=function(){ keepName(); render(); };
