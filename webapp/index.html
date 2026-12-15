@@ -83,7 +83,7 @@
   .fld label{display:block;font-size:11.5px;font-weight:700;color:var(--muted)}
   .fld label small{font-weight:500}
   .fld input{width:100%;border:0;outline:0;background:transparent;font-size:16px;font-weight:700;color:var(--ink);padding:1px 0}
-  .fld input::placeholder{color:#c6c4d4;font-weight:500}
+  .fld input::placeholder{color:#b4b4bc;font-weight:400;opacity:1}
 
   /* ---------- 본문 레이아웃 ---------- */
   .main{display:grid;grid-template-columns:236px 1fr;gap:24px;margin:28px auto 80px;align-items:start}
@@ -286,8 +286,8 @@
     <div class="namecard">
       <h2><span class="dot"></span>이름을 넣으면 멘트에 자동으로 들어가요</h2>
       <p class="desc">내 이름은 자동 저장 · 고객 이름을 비우면 '고객'으로 들어갑니다</p>
-      <div class="fld"><label for="oroji-agent">🙋 내 이름</label><input id="oroji-agent" type="text" placeholder="홍길동" autocomplete="off"></div>
-      <div class="fld"><label for="oroji-client">👤 고객 이름 <small>(선택)</small></label><input id="oroji-client" type="text" placeholder="김영희" autocomplete="off"></div>
+      <div class="fld"><label for="oroji-agent">🙋 내 이름</label><input id="oroji-agent" type="text" placeholder="예) 홍길동" autocomplete="off"></div>
+      <div class="fld"><label for="oroji-client">👤 고객 이름 <small>(선택)</small></label><input id="oroji-client" type="text" placeholder="예) 김영희" autocomplete="off"></div>
     </div>
   </section>
 
@@ -663,7 +663,8 @@
   var toastEl=$('#oroji-toast');
 
   // 기존 index.html 과 같은 저장 키 (같은 주소에서 데이터가 이어진다)
-  var K_AGENT='oroji_agent_name', K_FAV='oroji_favs', K_OVR='oroji_overrides', K_CUS='oroji_customs';
+  // 이름만 새 키를 쓴다: 배포 전 테스트 때 저장된 이름이 남아 보이지 않고 모두 빈칸에서 시작하도록
+  var K_AGENT='oroji_agent_name_v2', K_FAV='oroji_favs', K_OVR='oroji_overrides', K_CUS='oroji_customs';
   var FAV='⭐ 즐겨찾기', ALL='전체';
   var state={cat:ALL, q:''}, editingId=null, animNav=true;
 
